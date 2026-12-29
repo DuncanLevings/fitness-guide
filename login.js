@@ -4,6 +4,7 @@ const status = document.querySelector('#status');
 const signInButton = document.querySelector('#sign-in');
 const signOutButton = document.querySelector('#sign-out');
 const retryButton = document.querySelector('#retry');
+const safariLink = document.querySelector('#safari-link');
 let objectUrl;
 let generation = 0;
 
@@ -22,13 +23,19 @@ try {
     import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'),
     import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js'),
   ]);
-  const { browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, initializeAuth, onAuthStateChanged, signInWithPopup, signOut } = authSdk;
+  const { browserLocalPersistence, browserPopupRedirectResolver, browserSessionPersistence, getRedirectResult, GoogleAuthProvider, initializeAuth, inMemoryPersistence, onAuthStateChanged, signInWithPopup, signInWithRedirect, signOut } = authSdk;
   const { doc, getDocFromServer, initializeFirestore, memoryLocalCache } = dbSdk;
   if (!response.ok) throw new Error('Missing sign-in configuration');
   const { firebase } = await response.json();
+  const sameOriginSignIn = location.hostname === firebase.authDomain;
+  const isIPhoneOrIPad = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!sameOriginSignIn) {
+    safariLink.hidden = false;
+    if (location.hash === '#/progress') safariLink.hash = location.hash;
+  }
   const app = initializeApp(firebase, 'fitness-guide');
   const auth = initializeAuth(app, {
-    persistence: browserLocalPersistence,
+    persistence: [browserLocalPersistence, browserSessionPersistence, inMemoryPersistence],
     popupRedirectResolver: browserPopupRedirectResolver,
   });
   const db = initializeFirestore(app, { localCache: memoryLocalCache() });
@@ -77,9 +84,11 @@ try {
     signInButton.disabled = true;
     status.textContent = 'Opening Google sign-in…';
     try {
-      await signInWithPopup(auth, provider);
+      if (sameOriginSignIn) await signInWithRedirect(auth, provider);
+      else if (isIPhoneOrIPad) location.assign(safariLink.href);
+      else await signInWithPopup(auth, provider);
     } catch (error) {
-      status.textContent = error.code === 'auth/popup-blocked' ? 'Allow this site to open pop-ups, then try again.' : 'Google sign-in did not finish. Try again.';
+      status.textContent = sameOriginSignIn ? 'Google sign-in did not finish. Open this link in Safari and try again.' : 'Google sign-in did not finish. Try the iPhone / Safari sign-in link below.';
     } finally {
       signInButton.disabled = false;
     }
@@ -96,9 +105,13 @@ try {
     }
   });
   window.addEventListener('hashchange', () => {
+    if (!sameOriginSignIn) safariLink.hash = location.hash === '#/progress' ? location.hash : '';
     if (objectUrl && location.hash === '#/progress') guide.contentWindow.location.hash = '#/progress';
   });
   onAuthStateChanged(auth, openGuide);
+  if (sameOriginSignIn) getRedirectResult(auth).catch(() => {
+    status.textContent = 'Google sign-in did not finish. Open this link in Safari and try again.';
+  });
 } catch {
   status.textContent = 'Google sign-in could not start. Reload the page to try again.';
 }
