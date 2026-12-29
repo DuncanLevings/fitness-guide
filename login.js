@@ -51,7 +51,7 @@ try {
       const data = snapshot.data();
       if (data?.format !== 1 || typeof data.html !== 'string') throw new Error('Guide unavailable');
       objectUrl = URL.createObjectURL(new Blob([data.html], { type: 'text/html;charset=utf-8' }));
-      guide.src = objectUrl;
+      guide.src = objectUrl + (location.hash === '#/progress' ? '#/progress' : '');
       guide.hidden = false;
       gate.hidden = true;
     } catch (error) {
@@ -87,7 +87,16 @@ try {
   signOutButton.addEventListener('click', leaveGuide);
   retryButton.addEventListener('click', () => openGuide(auth.currentUser));
   window.addEventListener('message', event => {
-    if (event.source === guide.contentWindow && event.origin === location.origin && event.data === 'fitness-guide:sign-out') leaveGuide();
+    if (event.source !== guide.contentWindow || event.origin !== location.origin) return;
+    if (event.data === 'fitness-guide:sign-out') leaveGuide();
+    if (event.data?.type === 'fitness-guide:navigate') {
+      const progress = event.data.hash === '#/progress' || event.data.hash === '#/log';
+      if (progress && location.hash !== '#/progress') history.replaceState(null, '', '#/progress');
+      if (!progress && location.hash === '#/progress') history.replaceState(null, '', location.pathname + location.search);
+    }
+  });
+  window.addEventListener('hashchange', () => {
+    if (objectUrl && location.hash === '#/progress') guide.contentWindow.location.hash = '#/progress';
   });
   onAuthStateChanged(auth, openGuide);
 } catch {
