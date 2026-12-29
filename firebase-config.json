@@ -1,12 +1,12 @@
 {
   "firebase": {
-    "projectId": "italy-roadbook-2027-8c4e",
-    "appId": "1:824278454843:web:3f8e9bc82f06cc317ec21e",
-    "storageBucket": "italy-roadbook-2027-8c4e.firebasestorage.app",
-    "apiKey": "AIzaSyCQDIOkuGe9CYaUqPtQLOrLz-WagWZ6968",
-    "authDomain": "italy-roadbook-2027-8c4e.firebaseapp.com",
-    "messagingSenderId": "824278454843",
-    "projectNumber": "824278454843",
+    "projectId": "basement-strength-fitness",
+    "appId": "1:967270127932:web:0d2f3134335efddbce6639",
+    "storageBucket": "basement-strength-fitness.firebasestorage.app",
+    "apiKey": "AIzaSyBa1_SKXbItd_2MDZkHYq1-0aay2r28e2g",
+    "authDomain": "basement-strength-fitness.firebaseapp.com",
+    "messagingSenderId": "967270127932",
+    "projectNumber": "967270127932",
     "version": "2"
   }
 }
