@@ -1,12 +1,3 @@
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
-import {
-  browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider,
-  initializeAuth, onAuthStateChanged, signInWithPopup, signOut,
-} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import {
-  doc, getDocFromServer, initializeFirestore, memoryLocalCache,
-} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-
 const gate = document.querySelector('#gate');
 const guide = document.querySelector('#guide');
 const status = document.querySelector('#status');
@@ -25,7 +16,14 @@ function closeGuide() {
 }
 
 try {
-  const response = await fetch('./firebase-config.json', { cache: 'no-store' });
+  const [response, { initializeApp }, authSdk, dbSdk] = await Promise.all([
+    fetch('./firebase-config.json', { cache: 'no-store' }),
+    import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'),
+    import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js'),
+  ]);
+  const { browserLocalPersistence, browserPopupRedirectResolver, GoogleAuthProvider, initializeAuth, onAuthStateChanged, signInWithPopup, signOut } = authSdk;
+  const { doc, getDocFromServer, initializeFirestore, memoryLocalCache } = dbSdk;
   if (!response.ok) throw new Error('Missing sign-in configuration');
   const { firebase } = await response.json();
   const app = initializeApp(firebase, 'fitness-guide');
